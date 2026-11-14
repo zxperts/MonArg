@@ -32,6 +32,34 @@ const verbsDatabase = [
     { infinitive: "Kijken naar", conjugated: "Kijk naar", french: "Regarder" }
 ];
 
+const phrasesDatabase = [
+    { sentence: "Wij zwemmen in het zwembad.", blankSentence: "Wij _____ in het zwembad.", verb: "zwemmen", french: "Nous nageons dans la piscine." },
+    { sentence: "Wij eten in het restaurant.", blankSentence: "Wij _____ in het restaurant.", verb: "eten", french: "Nous mangeons au restaurant." },
+    { sentence: "Wij drinken cola.", blankSentence: "Wij _____ cola.", verb: "drinken", french: "Nous buvons du cola." },
+    { sentence: "Wij voetballen tijdens de recreatie.", blankSentence: "Wij _____ tijdens de recreatie.", verb: "voetballen", french: "Nous jouons au football pendant la récréation." },
+    { sentence: "Wij fietsen naar school.", blankSentence: "Wij _____ naar school.", verb: "fietsen", french: "Nous allons à l'école à vélo." },
+    { sentence: "Wij spelen op de PlayStation.", blankSentence: "Wij _____ op de PlayStation.", verb: "spelen", french: "Nous jouons à la PlayStation." },
+    { sentence: "Wij lezen een stripboek.", blankSentence: "Wij _____ een stripboek.", verb: "lezen", french: "Nous lisons une bande dessinée." },
+    { sentence: "Wij kijken naar de televisie.", blankSentence: "Wij _____ naar de televisie.", verb: "kijken", french: "Nous regardons la télévision." },
+    { sentence: "Wij wandelen met de hond.", blankSentence: "Wij _____ met de hond.", verb: "wandelen", french: "Nous nous promenons avec le chien." },
+    { sentence: "Wij schrijven een brief.", blankSentence: "Wij _____ een brief.", verb: "schrijven", french: "Nous écrivons une lettre." },
+    { sentence: "Wij zitten op een stoel.", blankSentence: "Wij _____ op een stoel.", verb: "zitten", french: "Nous sommes assis sur une chaise." },
+    { sentence: "De bladeren vallen van de bomen.", blankSentence: "De bladeren _____ van de bomen.", verb: "vallen", french: "Les feuilles tombent des arbres." },
+    { sentence: "Wij lachen om een komische film.", blankSentence: "Wij _____ om een komische film.", verb: "lachen", french: "Nous rions devant un film comique." },
+    { sentence: "Wij telefoneren met onze gsm.", blankSentence: "Wij _____ met onze gsm.", verb: "telefoneren", french: "Nous téléphonons avec notre téléphone portable." },
+    { sentence: "Wij dansen op het schoolfeest.", blankSentence: "Wij _____ op het schoolfeest.", verb: "dansen", french: "Nous dansons à la fête de l'école." },
+    { sentence: "Wij wassen onze handen.", blankSentence: "Wij _____ onze handen.", verb: "wassen", french: "Nous nous lavons les mains." },
+    { sentence: "Wij lopen 10 km in Rhisnes.", blankSentence: "Wij _____ 10 km in Rhisnes.", verb: "lopen", french: "Nous parcourons 10 km à Rhisnes." },
+    { sentence: "Wij koken een lekkere tomatensoep.", blankSentence: "Wij _____ een lekkere tomatensoep.", verb: "koken", french: "Nous cuisinons une délicieuse soupe à la tomate." },
+    { sentence: "Wij zingen een mooi lied.", blankSentence: "Wij _____ een mooi lied.", verb: "zingen", french: "Nous chantons une belle chanson." },
+    { sentence: "Wij gaan paardrijden in de manege.", blankSentence: "Wij gaan _____ in de manege.", verb: "paardrijden", french: "Nous allons faire de l'équitation au manège." }
+];
+
+const version = new URLSearchParams(window.location.search).get('version');
+const isPhraseVersion = version === '2';
+const isVerbSelectionVersion = version === '3';
+const activeDatabase = isPhraseVersion || isVerbSelectionVersion ? phrasesDatabase : verbsDatabase;
+
 let currentMode = 'nlToFr'; // 'nlToFr', 'frToNl', 'infinitive', 'conjugated'
 let currentQuestion = null;
 let correctAnswer = null;
@@ -50,7 +78,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Attendre un peu pour être sûr que tous les éléments sont prêts
     setTimeout(() => {
         loadBestStreak();
-        setMode('nlToFr');
         
         // Vérifier que les éléments essentiels existent
         const questionElement = document.getElementById('questionTitle');
@@ -66,7 +93,16 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         
         if (questionElement && optionsElement && infinitiveValue && conjugatedValue) {
-            generateQuestion();
+            if (isPhraseVersion) {
+                document.body.classList.add('phrase-version');
+                document.querySelector('h1').textContent = '🇳🇱 Vocabulaire néerlandais - Phrases 🇫🇷';
+                document.getElementById('questionTitle').textContent = 'Choisissez la traduction française :';
+            } else if (isVerbSelectionVersion) {
+                document.body.classList.add('verb-selection-version');
+                document.querySelector('h1').textContent = '🇳🇱 Vocabulaire néerlandais - Verbes des phrases 🇫🇷';
+                document.getElementById('questionTitle').textContent = 'Choisissez le verbe néerlandais qui complète la phrase :';
+            }
+            setMode('nlToFr');
         } else {
             console.error('Required elements not found');
         }
@@ -108,19 +144,18 @@ function generateQuestion() {
     }
     
     // Si toutes les questions ont été utilisées, réinitialiser
-    if (usedQuestions.length >= verbsDatabase.length) {
+    if (usedQuestions.length >= activeDatabase.length) {
         usedQuestions = [];
     }
     
-    // Sélectionner un verbe qui n'a pas encore été utilisé
-    let availableVerbs = verbsDatabase.filter((verb, index) => !usedQuestions.includes(index));
-    const randomIndex = Math.floor(Math.random() * availableVerbs.length);
-    currentQuestion = availableVerbs[randomIndex];
+    const availableQuestions = activeDatabase.filter((question, index) => !usedQuestions.includes(index));
+    const randomIndex = Math.floor(Math.random() * availableQuestions.length);
+    currentQuestion = availableQuestions[randomIndex];
     
     console.log('Selected verb:', currentQuestion); // Debug
     
     // Marquer cette question comme utilisée
-    const originalIndex = verbsDatabase.indexOf(currentQuestion);
+    const originalIndex = activeDatabase.indexOf(currentQuestion);
     usedQuestions.push(originalIndex);
     
     // Ajouter à la liste des verbes appris
@@ -150,6 +185,18 @@ function displayQuestion() {
     
     if (!questionElement || !infinitiveValue || !conjugatedValue || !currentQuestion) {
         console.error('Missing elements or question data');
+        return;
+    }
+
+    if (isPhraseVersion) {
+        questionElement.textContent = currentQuestion.sentence;
+        correctAnswer = currentQuestion.french;
+        return;
+    }
+
+    if (isVerbSelectionVersion) {
+        questionElement.textContent = currentQuestion.blankSentence;
+        correctAnswer = currentQuestion.verb;
         return;
     }
     
@@ -202,10 +249,12 @@ function generateOptions() {
     
     // Ajouter des options incorrectes selon le mode
     while (options.length < 4) {
-        const randomVerb = verbsDatabase[Math.floor(Math.random() * verbsDatabase.length)];
+        const randomVerb = activeDatabase[Math.floor(Math.random() * activeDatabase.length)];
         let wrongAnswer;
         
-        switch (currentMode) {
+        if (isPhraseVersion || isVerbSelectionVersion) {
+            wrongAnswer = isVerbSelectionVersion ? randomVerb.verb : randomVerb.french;
+        } else switch (currentMode) {
             case 'nlToFr':
                 wrongAnswer = randomVerb.french;
                 break;
@@ -313,7 +362,7 @@ function updateScoreDisplay() {
 // Mise à jour de la progression
 function updateProgressDisplay() {
     const progress = totalVerbsLearned.size;
-    const total = verbsDatabase.length;
+    const total = activeDatabase.length;
     document.getElementById('progress').textContent = `${progress}/${total}`;
     
     const percentage = (progress / total) * 100;

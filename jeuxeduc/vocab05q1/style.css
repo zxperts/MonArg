@@ -107,6 +107,13 @@ nav a:hover::before {
     animation: fadeInUp 0.6s ease;
 }
 
+body.phrase-version .game-controls,
+body.phrase-version .verb-display,
+body.verb-selection-version .game-controls,
+body.verb-selection-version .verb-display {
+    display: none;
+}
+
 .option {
     animation: bounceIn 0.4s ease;
     animation-fill-mode: backwards;
