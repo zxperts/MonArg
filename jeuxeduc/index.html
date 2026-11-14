@@ -4,231 +4,304 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jeux éducatifs</title>
+    <meta name="description" content="Parcourez les jeux éducatifs par matière : calcul, langues, géographie et logique.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            color-scheme: light;
+            --ink: #202a35;
+            --muted: #64717b;
+            --paper: #f5f7f4;
+            --line: #e2e8e3;
+            --math: #187a74;
+            --language: #b54b3e;
+            --geography: #527a37;
+            --discovery: #a16a17;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
         body {
-            font-family: 'Segoe UI', 'Arial', sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            color: #2c3e50;
             margin: 0;
+            min-width: 320px;
             min-height: 100vh;
+            background-color: var(--paper);
+            background-image: radial-gradient(#dce5df 0.7px, transparent 0.7px);
+            background-size: 22px 22px;
+            color: var(--ink);
+            font-family: 'DM Sans', 'Avenir Next', sans-serif;
         }
 
         .container {
-            max-width: 1200px;
+            width: min(1320px, 100% - 48px);
             margin: 0 auto;
-            padding: 2rem;
+            padding: 28px 0 64px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 0 0 22px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand {
+            color: var(--ink);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
         }
 
         nav {
-            background-color: white;
-            padding: 1rem;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            margin-bottom: 2rem;
             display: flex;
             flex-wrap: wrap;
-            gap: 1rem;
-            justify-content: center;
+            justify-content: flex-end;
+            gap: 8px;
         }
 
         nav a {
-            color: #fff;
-            text-decoration: none;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 9px 13px;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.76);
+            font-size: 0.84rem;
             font-weight: 600;
-            padding: 0.8rem 1.5rem;
-            background-color: #4a90e2;
-            border-radius: 8px;
-            transition: all 0.3s ease;
+            text-decoration: none;
+            transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
         }
 
-        nav a:hover {
-            background-color: #357abd;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        nav a:hover, nav a:focus-visible {
+            border-color: #95aaa1;
+            color: var(--ink);
+            transform: translateY(-1px);
         }
 
-        h1 {
-            color: #2c3e50;
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 2rem;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        .intro {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 24px;
+            padding: 42px 0 34px;
+        }
+
+        .intro h1 {
+            margin: 0;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2.4rem, 5vw, 4.2rem);
+            line-height: 1.04;
+            letter-spacing: 0;
+        }
+
+        .intro p {
+            margin: 12px 0 0;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        .catalog-count {
+            flex: 0 0 auto;
+            border-left: 2px solid #d5a74e;
+            padding: 4px 0 4px 16px;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .catalog-count strong {
+            display: block;
+            color: var(--ink);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.1rem;
+        }
+
+        .game-section {
+            --section-color: var(--math);
+            margin: 0 0 34px;
+            scroll-margin-top: 20px;
+        }
+
+        .game-section.language { --section-color: var(--language); }
+        .game-section.geography { --section-color: var(--geography); }
+        .game-section.discovery { --section-color: var(--discovery); }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+            color: var(--ink);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.35rem;
+            letter-spacing: 0;
+        }
+
+        .section-marker {
+            width: 10px;
+            height: 28px;
+            border-radius: 2px;
+            background: var(--section-color);
+        }
+
+        .section-count {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 0.82rem;
         }
 
         .games-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            padding: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+            gap: 12px;
         }
 
         .game-card {
-            background: white;
-            padding: 1.5rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: transform 0.3s ease;
+            position: relative;
+            min-height: 112px;
+            padding: 19px 21px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-left: 3px solid var(--section-color);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.92);
+            transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
         }
 
         .game-card:hover {
-            transform: translateY(-5px);
+            transform: translateY(-2px);
+            border-color: color-mix(in srgb, var(--section-color) 45%, white);
+            box-shadow: 0 8px 20px rgba(32, 42, 53, 0.08);
         }
 
         .game-card a {
-            color: #4a90e2;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 7px;
+            color: var(--section-color);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
             text-decoration: none;
-            font-size: 1.2rem;
-            font-weight: 600;
-            display: block;
-            margin-bottom: 0.5rem;
+        }
+
+        .game-card a::after {
+            content: '\2197';
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.82rem;
+            opacity: 0;
+            transform: translate(-3px, 3px);
+            transition: opacity 160ms ease, transform 160ms ease;
+        }
+
+        .game-card:hover a::after, .game-card a:focus-visible::after {
+            opacity: 1;
+            transform: translate(0, 0);
         }
 
         .game-card p {
-            color: #666;
             margin: 0;
-            font-size: 0.95rem;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
         }
 
-        @media (max-width: 768px) {
-            .container {
-                padding: 1rem;
-            }
-            
-            nav {
-                padding: 0.5rem;
-            }
+        a:focus-visible {
+            outline: 3px solid #d5a74e;
+            outline-offset: 3px;
+        }
 
-            nav a {
-                padding: 0.6rem 1rem;
-                font-size: 0.9rem;
-            }
+        @media (max-width: 700px) {
+            .container { width: min(100% - 32px, 520px); padding-top: 18px; }
+            .topbar { align-items: flex-start; flex-direction: column; gap: 14px; }
+            nav { justify-content: flex-start; }
+            nav a { padding: 8px 10px; font-size: 0.78rem; }
+            .intro { align-items: flex-start; flex-direction: column; gap: 18px; padding: 32px 0 26px; }
+            .catalog-count { border-left-width: 2px; }
+            .games-grid { grid-template-columns: 1fr; }
+            .game-card { min-height: 0; }
+        }
 
-            h1 {
-                font-size: 2rem;
-            }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <nav>
-            <a href="index.html">Accueil</a>
-            <a href="https://visualbudget.be/jeuxeduc/calculette/">Calculette</a>
-            <a href="https://visualbudget.be/jeuxeduc/cijfers/">Cijfers</a>
-            <a href="https://visualbudget.be/jeuxeduc/dactylo/">Dactylo</a>
-            <a href="https://visualbudget.be/jeuxeduc/ephem/">Éphémérides</a>
-            <a href="https://visualbudget.be/jeuxeduc/trianglegen/">Triangle</a>
-            <a href="https://visualbudget.be/jeuxeduc/vocab/">Vocabulaire</a>
-            <a href="hetweer/">Het Weer</a>
-            <a href="hetweer2/">Het Weer v2</a>
-            <a href="vocab05q1/">Vocabulaire05Q1</a>
-            <a href="fractions/">Fractions</a>
-            <a href="hoofdsteden/">Hoofdsteden</a>
-            <a href="hoofdsteden/kaart.html">Hoofdsteden Kaart</a>
-            <a href="afrique/">Capitales Afrique</a>
-            <a href="https://visualbudget.be/jeuxeduc/multigrid/">Multigrid</a>
-            <a href="https://visualbudget.be/jeuxeduc/divigrid/">Divigrid</a>
-                <a href="dematen/">De maten</a>
-            <a href="dewereld/">De Wereld</a>
-            <a href="dewereld/deel2.html">De Wereld 2</a>
-            <a href="orthographe/">Orthographe</a>
-            <a href="deschool/">De school</a>
-            <a href="deschool/deel2.html">De school 2</a>
-            <a href="dieren/">De dieren</a>
-        </nav>
+        <header class="topbar">
+            <a class="brand" href="index.html">JEUX ÉDUCATIFS</a>
+            <nav aria-label="Rubriques des jeux">
+            <a href="#calcul">Calcul et mesures</a>
+            <a href="#langues">Langues et vocabulaire</a>
+            <a href="#geographie">Géographie</a>
+            <a href="#decouverte">Culture et logique</a>
+            </nav>
+        </header>
 
-        <h1>Jeux Éducatifs</h1>
-        
-        <div class="games-grid">
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/calculette/">Calculette</a>
-                <p>Exercices de calcul mental</p>
+        <div class="intro">
+            <div>
+                <h1>Jeux Éducatifs</h1>
+                <p>Apprendre, s’entraîner et explorer à son rythme.</p>
             </div>
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/cijfers/">Cijfers</a>
-                <p>Jeu de nombres en néerlandais</p>
-            </div>
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/dactylo/">Dactylo</a>
-                <p>Exercices de dactylographie</p>
-            </div>
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/ephem/">Éphémérides</a>
-                <p>Quiz sur les dates importantes</p>
-            </div>
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/trianglegen/">Triangle</a>
-                <p>Générateur de triangles</p>
-            </div>
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/vocab/">Vocabulaire</a>
-                <p>Exercices de vocabulaire</p>
-            </div>
-            <div class="game-card">
-                <a href="hetweer/">Het Weer</a>
-                <p>Vocabulaire météo néerlandais → français</p>
-            </div>
-            <div class="game-card">
-                <a href="hetweer2/">Het Weer v2</a>
-                <p>Météo v2 : précipitations, vent, température et pression</p>
-            </div>
-            <div class="game-card">
-                <a href="vocab05q1/">Vocabulaire05Q1</a>
-                <p>Apprentissage des verbes néerlandais - français</p>
-            </div>
-            <div class="game-card">
-                <a href="fractions/">Fractions</a>
-                <p>Jeu d'apprentissage des fractions et décimaux</p>
-            </div>
-            <div class="game-card">
-                <a href="hoofdsteden/">Hoofdsteden</a>
-                <p>Deviner en néerlandais les capitales de plusieurs pays européens</p>
-            </div>
-            <div class="game-card">
-                <a href="hoofdsteden/kaart.html">Hoofdsteden Kaart</a>
-                <p>Version avancée : glisser-déposer les pays et capitales sur une carte d’Europe</p>
-            </div>
-            <div class="game-card">
-                <a href="afrique/">Capitales d'Afrique</a>
-                <p>Glisser-déposer les pays et capitales africains sur une carte — entièrement en français</p>
-            </div>
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/multigrid/">Multigrid</a>
-                <p>Jeu de multiplication</p>
-            </div>
-            <div class="game-card">
-                <a href="https://visualbudget.be/jeuxeduc/divigrid/">Divigrid</a>
-                <p>Jeu de division</p>
-            </div>
-                <div class="game-card">
-                    <a href="dematen/">De maten</a>
-                    <p>Jeu d'association sur les unités de mesure (instruments et exemples concrets)</p>
-                </div>
-            <div class="game-card">
-                <a href="dewereld/">De Wereld</a>
-                <p>Vocabulaire néerlandais : paysages, lieux et géographie (haven, vulkaan, woestijn…)</p>
-            </div>
-            <div class="game-card">
-                <a href="dewereld/deel2.html">De Wereld 2</a>
-                <p>Classer les caractéristiques par type de landschap (landelijk, stedelijk, industrieel, toeristisch)</p>
-            </div>
-            <div class="game-card">
-                <a href="orthographe/">Orthographe</a>
-                <p>Dictée de 20 mots parmi 1 000 noms communs français fréquents</p>
-            </div>
-            <div class="game-card">
-                <a href="deschool/">De school</a>
-                <p>28 associations français et néerlandais : matériel et activités scolaires</p>
-            </div>
-            <div class="game-card">
-                <a href="deschool/deel2.html">De school 2</a>
-                <p>17 phrases de classe à associer en français et en néerlandais</p>
-            </div>
-            <div class="game-card">
-                <a href="dieren/">De dieren</a>
-                <p>15 animaux à associer en français et en néerlandais</p>
-            </div>
+            <div class="catalog-count"><strong>22 activités</strong>dans 4 domaines</div>
         </div>
+
+        <section class="game-section math" id="calcul">
+            <div class="section-heading"><span class="section-marker" aria-hidden="true"></span><h2>Calcul et mesures</h2><span class="section-count">5 activités</span></div>
+            <div class="games-grid">
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/calculette/">Calculette</a><p>Exercices de calcul mental</p></div>
+                <div class="game-card"><a href="fractions/">Fractions</a><p>Jeu d'apprentissage des fractions et décimaux</p></div>
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/multigrid/">Multigrid</a><p>Jeu de multiplication</p></div>
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/divigrid/">Divigrid</a><p>Jeu de division</p></div>
+                <div class="game-card"><a href="dematen/">De maten</a><p>Jeu d'association sur les unités de mesure (instruments et exemples concrets)</p></div>
+            </div>
+        </section>
+
+        <section class="game-section language" id="langues">
+            <div class="section-heading"><span class="section-marker" aria-hidden="true"></span><h2>Langues et vocabulaire</h2><span class="section-count">12 activités</span></div>
+            <div class="games-grid">
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/cijfers/">Cijfers</a><p>Jeu de nombres en néerlandais</p></div>
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/dactylo/">Dactylo</a><p>Exercices de dactylographie</p></div>
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/vocab/">Vocabulaire</a><p>Exercices de vocabulaire</p></div>
+                <div class="game-card"><a href="hetweer/">Het Weer</a><p>Vocabulaire météo néerlandais → français</p></div>
+                <div class="game-card"><a href="hetweer2/">Het Weer v2</a><p>Météo v2 : précipitations, vent, température et pression</p></div>
+                <div class="game-card"><a href="vocab05q1/">Vocabulaire05Q1</a><p>Apprentissage des verbes néerlandais - français</p></div>
+                <div class="game-card"><a href="dewereld/">De Wereld</a><p>Vocabulaire néerlandais : paysages, lieux et géographie (haven, vulkaan, woestijn…)</p></div>
+                <div class="game-card"><a href="dewereld/deel2.html">De Wereld 2</a><p>Classer les caractéristiques par type de landschap (landelijk, stedelijk, industrieel, toeristisch)</p></div>
+                <div class="game-card"><a href="orthographe/">Orthographe</a><p>Dictée de 20 mots parmi 1 000 noms communs français fréquents</p></div>
+                <div class="game-card"><a href="deschool/">De school</a><p>28 associations français et néerlandais : matériel et activités scolaires</p></div>
+                <div class="game-card"><a href="deschool/deel2.html">De school 2</a><p>17 phrases de classe à associer en français et en néerlandais</p></div>
+                <div class="game-card"><a href="dieren/">De dieren</a><p>15 animaux à associer en français et en néerlandais</p></div>
+            </div>
+        </section>
+
+        <section class="game-section geography" id="geographie">
+            <div class="section-heading"><span class="section-marker" aria-hidden="true"></span><h2>Géographie</h2><span class="section-count">3 activités</span></div>
+            <div class="games-grid">
+                <div class="game-card"><a href="hoofdsteden/">Hoofdsteden</a><p>Deviner en néerlandais les capitales de plusieurs pays européens</p></div>
+                <div class="game-card"><a href="hoofdsteden/kaart.html">Hoofdsteden Kaart</a><p>Version avancée : glisser-déposer les pays et capitales sur une carte d’Europe</p></div>
+                <div class="game-card"><a href="afrique/">Capitales Afrique</a><p>Glisser-déposer les pays et capitales africains sur une carte, entièrement en français</p></div>
+            </div>
+        </section>
+
+        <section class="game-section discovery" id="decouverte">
+            <div class="section-heading"><span class="section-marker" aria-hidden="true"></span><h2>Culture et logique</h2><span class="section-count">2 activités</span></div>
+            <div class="games-grid">
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/ephem/">Éphémérides</a><p>Quiz sur les dates importantes</p></div>
+                <div class="game-card"><a href="https://visualbudget.be/jeuxeduc/trianglegen/">Triangle</a><p>Générateur de triangles</p></div>
+            </div>
+        </section>
     </div>
 </body>
 </html>
