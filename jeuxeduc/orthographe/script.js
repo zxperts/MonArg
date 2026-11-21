@@ -9,6 +9,7 @@ let answered = false;
 let nextQuestionTimer = null;
 let preferredVoice = null;
 let activeUtterance = null;
+let masteredWords = new Set();
 const externalSpeech = createExternalSpeech(reason => {
     if (reason === 'permission') {
         elements.voiceStatus.textContent = 'Touchez Écouter le mot pour autoriser la lecture audio.';
@@ -49,15 +50,19 @@ function advanceQuestion() {
     clearTimeout(nextQuestionTimer);
     nextQuestionTimer = null;
     if (!answered) return;
-    if (answers.length === 20) showResults();
+    if (questions.length === 0) showResults();
     else { showQuestion(); speakWord(); }
+}
+
+function getCurrentQuestion() {
+    return questions[0];
 }
 
 function speakWord() {
     stopSpeech();
     elements.voiceStatus.textContent = '';
     if (elements.voiceSource.value === 'external') {
-        const current = questions[answers.length - (answered ? 1 : 0)];
+        const current = getCurrentQuestion();
         externalSpeech.speak(elements.voiceUrl.value.trim(), `${current.article} ${current.word}`);
         return;
     }
@@ -68,7 +73,7 @@ function speakDeviceWord() {
     if (!speechAvailable) return;
     window.speechSynthesis.cancel();
     refreshVoice();
-    const current = questions[answers.length - (answered ? 1 : 0)];
+    const current = getCurrentQuestion();
     const utterance = new SpeechSynthesisUtterance(`${current.article} ${current.word}`);
     utterance.lang = preferredVoice ? preferredVoice.lang : 'fr-FR';
     utterance.rate = 0.9;
@@ -102,7 +107,7 @@ function updateLetterChoices() {
 
 function renderLetterChoices() {
     elements.letterChoices.replaceChildren();
-    createLetterChoices(questions[answers.length].word).forEach(letter => {
+    createLetterChoices(getCurrentQuestion().word).forEach(letter => {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = letter;
@@ -118,10 +123,14 @@ function renderLetterChoices() {
 
 function showQuestion() {
     answered = false;
-    const emoji = wordEmojis[questions[answers.length].word];
+    if (questions.length === 0) {
+        showResults();
+        return;
+    }
+    const emoji = wordEmojis[getCurrentQuestion().word];
     elements.wordEmoji.textContent = emoji || '';
     elements.wordEmoji.hidden = !emoji;
-    elements.position.textContent = `${answers.length + 1} / 20`;
+    elements.position.textContent = `${masteredWords.size + 1} / 10`;
     elements.answer.value = '';
     elements.answer.disabled = false;
     elements.validate.disabled = false;
@@ -137,10 +146,18 @@ function submitAnswer(skipped) {
     if (answered) return;
     const typed = elements.answer.value.trim();
     if (!skipped && !typed) return;
-    const current = questions[answers.length];
+    const current = getCurrentQuestion();
     const correct = !skipped && acceptsAnswer(typed, current, spellingWords);
     answers.push({ word: current.word, typed: skipped ? '' : typed, correct });
     answered = true;
+
+    if (correct) {
+        masteredWords.add(current.word);
+        questions.shift();
+    } else {
+        questions.push(questions.shift());
+    }
+
     updateLetterChoices();
     elements.answer.disabled = true;
     elements.validate.disabled = true;
@@ -148,10 +165,10 @@ function submitAnswer(skipped) {
     elements.feedback.className = correct ? 'good' : 'bad';
     elements.feedback.textContent = correct
         ? `Bonne réponse ! ${normalizeAnswer(typed)}${normalizeAnswer(typed) !== current.word ? ` (homophone de ${current.word})` : ''}`
-        : `${skipped ? 'Mot passé.' : 'Pas tout à fait.'} Le mot était : ${current.word}.`;
-    elements.score.textContent = `${answers.filter(answer => answer.correct).length} / 20`;
-    elements.progress.value = answers.length;
-    elements.next.textContent = answers.length === 20 ? 'Voir le bilan' : 'Mot suivant';
+        : `${skipped ? 'Mot passé.' : 'Pas tout à fait.'} Ce mot revient en fin de liste. Le mot était : ${current.word}.`;
+    elements.score.textContent = `${masteredWords.size} / 10`;
+    elements.progress.value = masteredWords.size;
+    elements.next.textContent = 'Mot suivant';
     elements.next.hidden = false;
     elements.next.focus();
     if (correct) nextQuestionTimer = setTimeout(advanceQuestion, 900);
@@ -161,7 +178,7 @@ function showResults() {
     stopSpeech();
     elements.game.hidden = true;
     elements.results.hidden = false;
-    elements.resultTitle.textContent = `Votre résultat : ${answers.filter(answer => answer.correct).length} / 20`;
+    elements.resultTitle.textContent = `Votre résultat : ${masteredWords.size} / 10`;
     elements.review.replaceChildren();
     answers.forEach(answer => {
         const item = document.createElement('li');
@@ -179,12 +196,14 @@ function restartGame() {
         elements.voiceStatus.textContent = 'Voix de l’appareil indisponible. Choisissez une voix externe.';
     }
     stopSpeech();
-    questions = shuffleWords(spellingWords).slice(0, 20);
+    questions = shuffleWords(spellingWords).slice(0, 10);
+    masteredWords = new Set();
     answers = [];
     elements.game.hidden = false;
     elements.results.hidden = true;
-    elements.score.textContent = '0 / 20';
+    elements.score.textContent = '0 / 10';
     elements.progress.value = 0;
+    elements.progress.max = 10;
     showQuestion();
 }
 
