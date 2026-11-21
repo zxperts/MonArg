@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Entraîne-toi à poser et résoudre des multiplications à un ou deux chiffres.">
+    <title>Multiplications posées</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <main class="page-shell">
+        <header class="topbar">
+            <a class="back-link" href="../">← Tous les jeux</a>
+            <span class="subject-label">CALCUL · MULTIPLICATION</span>
+        </header>
+
+        <section class="game-layout" aria-labelledby="page-title">
+            <div class="game-intro">
+                <p class="eyebrow">À toi de jouer</p>
+                <h1 id="page-title">Multiplications<br>posées</h1>
+                <p class="intro-copy">Aligne les chiffres, calcule les produits intermédiaires et trouve le résultat.</p>
+
+                <fieldset class="mode-picker">
+                    <legend>Chiffres du multiplicateur</legend>
+                    <div class="segmented-control">
+                        <label><input type="radio" name="mode" value="1" checked><span>1 chiffre</span></label>
+                        <label><input type="radio" name="mode" value="2"><span>2 chiffres</span></label>
+                    </div>
+                </fieldset>
+
+                <div class="score-strip" aria-label="Résultats de la session">
+                    <div><strong id="score">0</strong><span>réussites</span></div>
+                    <div><strong id="streak">0</strong><span>à la suite</span></div>
+                </div>
+            </div>
+
+            <section class="exercise-panel" aria-labelledby="exercise-title">
+                <div class="exercise-topline">
+                    <span class="exercise-label" id="exercise-title">Exercice</span>
+                    <button class="icon-button" id="new-exercise" type="button" title="Nouvel exercice" aria-label="Nouvel exercice">↻</button>
+                </div>
+
+                <div class="problem" aria-live="polite">
+                    <span id="multiplicand">1645</span>
+                    <span class="operator">×</span>
+                    <span id="multiplier">9</span>
+                </div>
+
+                <div class="written-work" id="written-work" aria-label="Opération à compléter"></div>
+
+                <div class="feedback" id="feedback" role="status" aria-live="polite">Remplis les cases, puis vérifie ton calcul.</div>
+
+                <div class="actions">
+                    <button class="check-button" id="check-answer" type="button">Vérifier</button>
+                    <button class="solution-button" id="show-correction" type="button">Voir la correction</button>
+                </div>
+                <p class="keyboard-tip">Astuce : les chiffres avancent automatiquement. Entrée pour vérifier.</p>
+            </section>
+        </section>
+    </main>
+</body>
+</html>
