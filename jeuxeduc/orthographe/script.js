@@ -119,7 +119,11 @@ function showQuestion() {
     elements.feedback.textContent = '';
     elements.feedback.className = '';
     renderLetterChoices();
-    elements.answer.focus();
+}
+
+function setAnswerValue(value) {
+    elements.answer.value = value;
+    updateLetterChoices();
 }
 
 function submitAnswer(skipped) {
@@ -188,7 +192,6 @@ function restartGame() {
 }
 
 elements.listen.addEventListener('click', speakWord);
-elements.answer.addEventListener('input', updateLetterChoices);
 elements.eraseLetter.addEventListener('click', () => {
     if (answered) return;
     elements.answer.value = Array.from(elements.answer.value).slice(0, -1).join('');
