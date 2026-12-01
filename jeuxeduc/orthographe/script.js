@@ -1,6 +1,7 @@
 const elements = Object.fromEntries(['position', 'score', 'progress', 'game', 'results', 'prompt',
     'listen', 'answerForm', 'answer', 'validate', 'skip', 'feedback', 'next', 'resultTitle',
-    'review', 'restart', 'wordEmoji', 'letterChoices', 'eraseLetter', 'voiceStatus'].map(name => [name, document.getElementById(name)]));
+    'review', 'restart', 'wordEmoji', 'letterChoices', 'eraseLetter', 'voiceStatus',
+    'dutchTranslation', 'englishTranslation'].map(name => [name, document.getElementById(name)]));
 const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let questions = [];
 let answers = [];
@@ -9,6 +10,8 @@ let nextQuestionTimer = null;
 let preferredVoice = null;
 let activeUtterance = null;
 let masteredWords = new Set();
+const translationCache = new Map();
+let translationRequestId = 0;
 
 function stopSpeech() {
     if (speechAvailable) window.speechSynthesis.cancel();
@@ -119,6 +122,7 @@ function showQuestion() {
     elements.feedback.textContent = '';
     elements.feedback.className = '';
     renderLetterChoices();
+    updateWordHints(getCurrentQuestion().word);
 }
 
 function setAnswerValue(value) {
@@ -189,6 +193,35 @@ function restartGame() {
     elements.progress.value = 0;
     elements.progress.max = 10;
     showQuestion();
+}
+
+async function translateWord(word, targetLanguage) {
+    const cacheKey = `${word}|${targetLanguage}`;
+    if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=fr|${targetLanguage}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Translation unavailable');
+    const data = await response.json();
+    const translation = data?.responseData?.translatedText?.trim();
+    if (!translation) throw new Error('Translation unavailable');
+    translationCache.set(cacheKey, translation);
+    return translation;
+}
+
+async function updateWordHints(word) {
+    const requestId = ++translationRequestId;
+    elements.dutchTranslation.textContent = 'Chargement…';
+    elements.englishTranslation.textContent = 'Chargement…';
+
+    const [dutch, english] = await Promise.allSettled([
+        translateWord(word, 'nl'),
+        translateWord(word, 'en')
+    ]);
+
+    if (requestId !== translationRequestId) return;
+    elements.dutchTranslation.textContent = dutch.status === 'fulfilled' ? dutch.value : 'Indisponible';
+    elements.englishTranslation.textContent = english.status === 'fulfilled' ? english.value : 'Unavailable';
 }
 
 elements.listen.addEventListener('click', speakWord);

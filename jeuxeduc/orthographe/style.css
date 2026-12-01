@@ -40,4 +40,8 @@ input:focus, button:focus-visible { outline: 3px solid #d5ab37; outline-offset: 
 #review .bad { color: #9c2637; }
 footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 12px; line-height: 1.7; color: #53645a; }
 [hidden] { display: none !important; }
+.word-hints { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: -8px 0 20px; }
+.word-hints div { min-height: 62px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, 0.82); }
+.word-hints span { display: block; margin-bottom: 4px; color: #65766c; font-size: 12px; }
+.word-hints strong { display: block; font-size: 17px; overflow-wrap: anywhere; }
 @media (max-width: 450px) { main { padding: 24px 16px; } nav { padding: 16px; } h1 { font-size: 36px; } }
