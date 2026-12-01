@@ -11,18 +11,7 @@
     <main>
         <header><p class="eyebrow">La dictée des mots</p><h1>Orthographe</h1></header>
         <div class="voice-settings">
-            <label for="voiceSource">Voix de la dictée</label>
-            <select id="voiceSource" aria-controls="externalVoiceSettings">
-                <option value="external" selected>Voix externe (Google Translate)</option>
-                <option value="device">Voix de l’appareil</option>
-            </select>
-            <details id="externalVoiceSettings">
-                <summary>Réglages de la voix externe</summary>
-                <label for="voiceUrl">URL audio HTTPS avec {text} et, si nécessaire, {lang}</label>
-                <input id="voiceUrl" type="url" value="https://translate.google.com/translate_tts?ie=UTF-8&amp;client=tw-ob&amp;tl=fr&amp;q={text}" placeholder="https://votre-serveur.fr/tts?text={text}&amp;lang={lang}" autocomplete="off" spellcheck="false" aria-describedby="voicePrivacy">
-                <p id="voicePrivacy">Le texte dicté est envoyé à Google par défaut. Ce service non officiel peut être limité ou indisponible ; la voix de l’appareil prend alors le relais. Aucune clé API ne doit figurer dans cette URL.</p>
-            </details>
-            <p id="voiceStatus" role="status"></p>
+            <p id="voiceStatus" role="status">Voix française de l’appareil</p>
         </div>
         <div class="stats">
             <span>Mot <strong id="position">1 / 10</strong></span>
@@ -59,7 +48,6 @@
     <script src="words.js"></script>
     <script src="core.js"></script>
     <script src="emojis.js"></script>
-    <script src="external-speech.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

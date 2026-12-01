@@ -1,7 +1,6 @@
 const elements = Object.fromEntries(['position', 'score', 'progress', 'game', 'results', 'prompt',
     'listen', 'answerForm', 'answer', 'validate', 'skip', 'feedback', 'next', 'resultTitle',
-    'review', 'restart', 'wordEmoji', 'letterChoices', 'eraseLetter',
-    'voiceSource', 'externalVoiceSettings', 'voiceUrl', 'voiceStatus'].map(name => [name, document.getElementById(name)]));
+    'review', 'restart', 'wordEmoji', 'letterChoices', 'eraseLetter', 'voiceStatus'].map(name => [name, document.getElementById(name)]));
 const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let questions = [];
 let answers = [];
@@ -10,22 +9,8 @@ let nextQuestionTimer = null;
 let preferredVoice = null;
 let activeUtterance = null;
 let masteredWords = new Set();
-const externalSpeech = createExternalSpeech(reason => {
-    if (reason === 'permission') {
-        elements.voiceStatus.textContent = 'Touchez Écouter le mot pour autoriser la lecture audio.';
-        return;
-    }
-    elements.voiceStatus.textContent = reason === 'configuration'
-        ? 'Indiquez une URL audio HTTPS contenant {text}.'
-        : 'Service vocal externe indisponible.';
-    if (speechAvailable) {
-        elements.voiceStatus.textContent += ' Lecture avec la voix de l’appareil.';
-        speakDeviceWord();
-    }
-});
 
 function stopSpeech() {
-    externalSpeech.stop();
     if (speechAvailable) window.speechSynthesis.cancel();
     activeUtterance = null;
 }
@@ -61,11 +46,6 @@ function getCurrentQuestion() {
 function speakWord() {
     stopSpeech();
     elements.voiceStatus.textContent = '';
-    if (elements.voiceSource.value === 'external') {
-        const current = getCurrentQuestion();
-        externalSpeech.speak(elements.voiceUrl.value.trim(), `${current.article} ${current.word}`);
-        return;
-    }
     speakDeviceWord();
 }
 
@@ -192,7 +172,7 @@ function showResults() {
 function restartGame() {
     clearTimeout(nextQuestionTimer);
     nextQuestionTimer = null;
-    if (!speechAvailable && elements.voiceSource.value !== 'external') {
+    if (!speechAvailable) {
         elements.voiceStatus.textContent = 'Voix de l’appareil indisponible. Choisissez une voix externe.';
     }
     stopSpeech();
@@ -218,15 +198,6 @@ elements.answerForm.addEventListener('submit', event => { event.preventDefault()
 elements.skip.addEventListener('click', () => submitAnswer(true));
 elements.next.addEventListener('click', advanceQuestion);
 elements.restart.addEventListener('click', restartGame);
-elements.voiceSource.addEventListener('change', () => {
-    stopSpeech();
-    elements.externalVoiceSettings.hidden = elements.voiceSource.value !== 'external';
-    elements.voiceStatus.textContent = '';
-});
-elements.voiceUrl.addEventListener('input', () => {
-    stopSpeech();
-    elements.voiceStatus.textContent = '';
-});
 if (speechAvailable) {
     window.speechSynthesis.addEventListener('voiceschanged', refreshVoice);
     refreshVoice();
