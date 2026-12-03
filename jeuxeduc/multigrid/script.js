@@ -7,6 +7,35 @@ let recognition = null;
 let isListening = false;
 let enteredAnswer = '';
 let answerMode = 'grid';
+let gameMode = 'series';
+const tableDistribution = [
+    { table: 1, count: 1 }, { table: 10, count: 2 },
+    { table: 2, count: 2 }, { table: 5, count: 2 },
+    { table: 3, count: 3 }, { table: 4, count: 3 },
+    { table: 6, count: 6 }, { table: 9, count: 6 },
+    { table: 7, count: 7 }, { table: 8, count: 8 }
+];
+
+function createSeries() {
+    return shuffleArray(tableDistribution.flatMap(({ table, count }) => {
+        const multipliers = Array.from({ length: Math.ceil(count / 10) }, () =>
+            shuffleArray(Array.from({ length: 10 }, (_, index) => index + 1))).flat();
+        return multipliers.slice(0, count).map(multiplier => ({ table, multiplier }));
+    }));
+}
+
+document.querySelectorAll('input[name="gameMode"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        gameMode = radio.value;
+        document.getElementById('manualTableSelection').hidden = gameMode === 'series';
+        document.querySelectorAll('.number-btn').forEach(button => button.classList.remove('selected'));
+        currentTable = 1;
+        if (gameMode === 'table') document.querySelector('.number-btn').classList.add('selected');
+        startGame();
+    });
+});
+
+document.getElementById('restartSeries').addEventListener('click', startGame);
 
 document.getElementById('answerModeButton').addEventListener('click', () => {
     const answerModes = ['grid', 'keypad', 'single-line'];
@@ -37,7 +66,7 @@ function appendDigit(digit) {
     document.getElementById('answerDisplay').textContent = enteredAnswer;
     document.getElementById('answerFeedback').textContent = '';
     document.getElementById('answerFeedback').classList.remove('success');
-    if (Number(enteredAnswer) === currentTable * steps[currentStepIndex]) {
+    if (Number(enteredAnswer) === currentTable * steps[currentStepIndex].multiplier) {
         submitNumericAnswer();
     }
 }
@@ -79,26 +108,41 @@ function selectTable(number, btn) {
 }
 
 function startGame() {
-    steps = shuffleArray([...Array(10).keys()].map(i => i + 1));
+    startTime = new Date();
+    steps = gameMode === 'series' ? createSeries()
+        : shuffleArray(Array.from({ length: 10 }, (_, index) => ({ table: currentTable, multiplier: index + 1 })));
     currentStepIndex = 0;
+    errorCount = 0;
+    calculationErrors.clear();
     resetNumericAnswer();
     document.getElementById('answerKeys').disabled = false;
 
     const grid = document.getElementById('grid');
     grid.innerHTML = '';
-    for (let i = 1; i <= currentTable * 10; i++) {
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.textContent = i;
-        cell.onclick = () => checkAnswer(i, cell);
-        grid.appendChild(cell);
-    }
     updateCalculationDisplay();
 }
 
+function updateGrid(table, multiplier) {
+    const grid = document.getElementById('grid');
+    const maxAnswer = Math.ceil(table * multiplier / 10) * 10;
+    while (grid.children.length > maxAnswer) {
+        grid.removeChild(grid.children[grid.children.length - 1]);
+    }
+    for (let number = grid.children.length + 1; number <= maxAnswer; number++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.textContent = number;
+        cell.onclick = () => checkAnswer(number, cell);
+        grid.appendChild(cell);
+    }
+}
+
+let errorCount = 0;
+const calculationErrors = new Map();
+
 function checkAnswer(num, cell) {
     if (!currentTable || currentStepIndex >= steps.length) return;
-    if (num === currentTable * steps[currentStepIndex]) {
+    if (num === currentTable * steps[currentStepIndex].multiplier) {
         cell.classList.remove('incorrect');
         cell.classList.add('correct');
         resetNumericAnswer();
@@ -113,12 +157,15 @@ function checkAnswer(num, cell) {
         }
 
         currentStepIndex++;
+        updateProgress();
         if (currentStepIndex >= steps.length) {
             document.getElementById('answerKeys').disabled = true;
-            document.getElementById('currentCalculation').textContent = 'Table terminée !';
+            document.getElementById('currentCalculation').textContent = gameMode === 'series' ? 'Série terminée !' : 'Table terminée !';
             const endTime = new Date();
             const elapsedTime = (endTime - startTime) / 1000; // Temps en secondes
-            if (elapsedTime < 30) {
+            if (gameMode === 'series') {
+                showModal(`Vous avez résolu les ${steps.length} calculs !<br>Nombre d’erreurs : ${errorCount}`, elapsedTime);
+            } else if (elapsedTime < 30) {
                 showCelebration(elapsedTime);
             } else {
                 showModal(`Vous avez terminé la table de ${currentTable}`, elapsedTime);
@@ -127,6 +174,13 @@ function checkAnswer(num, cell) {
             updateCalculationDisplay(answerMode !== 'grid');
         }
     } else {
+        errorCount++;
+        if (!calculationErrors.has(currentStepIndex)) {
+            calculationErrors.set(currentStepIndex, {
+                ...steps[currentStepIndex], answers: []
+            });
+        }
+        calculationErrors.get(currentStepIndex).answers.push(Number(num));
         document.getElementById('answerFeedback').textContent = 'Pas encore, réessaie !';
         document.getElementById('answerFeedback').classList.remove('success');
         if (cell && !cell.classList.contains('correct')) {
@@ -142,10 +196,23 @@ function checkAnswer(num, cell) {
     }
 }
 
+function updateProgress() {
+    document.getElementById('seriesProgress').max = steps.length;
+    document.getElementById('seriesProgress').value = currentStepIndex;
+    document.getElementById('progressLabel').textContent = `${currentStepIndex} / ${steps.length} calculs résolus`;
+}
+
 function updateCalculationDisplay(animateTransition = false) {
+    const step = steps[currentStepIndex];
+    currentTable = step.table;
+    updateGrid(step.table, step.multiplier);
+    updateProgress();
+    if (gameMode === 'series') {
+        document.querySelectorAll('#grid .cell').forEach(cell => cell.classList.remove('correct', 'incorrect'));
+    }
     const calculationDisplay = document.getElementById('currentCalculation');
     calculationDisplay.getAnimations().forEach(animation => animation.cancel());
-    calculationDisplay.textContent = `${currentTable} x ${steps[currentStepIndex]} = ?`;
+    calculationDisplay.textContent = `${currentTable} x ${step.multiplier} = ?`;
     if (animateTransition) {
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         calculationDisplay.animate([
@@ -188,6 +255,22 @@ function showModal(message, elapsedTime, isChampion = false) {
         <button class="modal-button">Jouer à nouveau</button>
     `;
 
+    if (calculationErrors.size > 0) {
+        const review = document.createElement('div');
+        review.className = 'error-review';
+        const heading = document.createElement('h2');
+        heading.textContent = 'Calculs à revoir';
+        review.appendChild(heading);
+        const list = document.createElement('ul');
+        calculationErrors.forEach(({ table, multiplier, answers }) => {
+            const item = document.createElement('li');
+            item.textContent = `${table} × ${multiplier} = ${table * multiplier} — Réponses données : ${answers.join(', ')}`;
+            list.appendChild(item);
+        });
+        review.appendChild(list);
+        modalContent.insertBefore(review, modalContent.querySelector('.modal-time'));
+    }
+
     modalOverlay.appendChild(modalContent);
 
     // Animation d'apparition
@@ -198,6 +281,7 @@ function showModal(message, elapsedTime, isChampion = false) {
     const modalButton = modalContent.querySelector('.modal-button');
     modalButton.onclick = () => {
         modalOverlay.classList.remove('show');
+        startGame();
         setTimeout(() => {
             document.body.removeChild(modalOverlay);
             //startGame();
@@ -329,3 +413,4 @@ function convertSpeechToNumber(speech) {
 }
 
 generateNumberButtons();
+startGame();

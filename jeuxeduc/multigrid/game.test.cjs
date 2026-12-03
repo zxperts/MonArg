@@ -1,0 +1,83 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function createElement() {
+    return {
+        children: [], textContent: '', hidden: false, disabled: false, value: 0,
+        classList: { add() {}, remove() {}, toggle() {} },
+        addEventListener() {}, scrollIntoView() {}, getAnimations() { return []; },
+        appendChild(child) { this.children.push(child); },
+        removeChild(child) { this.children.splice(this.children.indexOf(child), 1); },
+        set innerHTML(value) { this.children = []; }
+    };
+}
+
+const elements = new Map();
+const document = {
+    getElementById(id) {
+        if (!elements.has(id)) elements.set(id, createElement());
+        return elements.get(id);
+    },
+    createElement,
+    querySelectorAll() { return []; }
+};
+const context = vm.createContext({ document, console, setTimeout() {}, Date, Math });
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'script.js'), 'utf8'), context);
+const run = code => vm.runInContext(code, context);
+
+assert.equal(run('gameMode'), 'series');
+const expected = { 1: 1, 10: 2, 2: 2, 5: 2, 3: 3, 4: 3, 6: 6, 9: 6, 7: 7, 8: 8 };
+for (let attempt = 0; attempt < 100; attempt++) {
+    const series = run('createSeries()');
+    assert.equal(series.length, 40);
+    for (const [table, count] of Object.entries(expected)) {
+        const matching = series.filter(step => step.table === Number(table));
+        assert.equal(matching.length, count);
+        assert.ok(matching.every(step => step.multiplier >= 1 && step.multiplier <= 10));
+        const counts = Array.from({ length: 10 }, (_, index) => matching.filter(step => step.multiplier === index + 1).length);
+        assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
+    }
+}
+assert.equal(document.getElementById('grid').children.length, run('Math.ceil(steps[0].table * steps[0].multiplier / 10) * 10'));
+for (let table = 1; table <= 10; table++) {
+    for (let multiplier = 1; multiplier <= 10; multiplier++) {
+        run(`updateGrid(${table}, ${multiplier})`);
+        const cells = document.getElementById('grid').children;
+        assert.equal(cells.length, Math.ceil(table * multiplier / 10) * 10);
+        assert.equal(cells[cells.length - 1].textContent, cells.length);
+        assert.ok(cells[table * multiplier - 1]);
+    }
+}
+run('updateCalculationDisplay()');
+run('checkAnswer(-1, document.getElementById("grid").children[0])');
+assert.equal(run('currentStepIndex'), 0);
+assert.equal(run('errorCount'), 1);
+run('checkAnswer(-1, document.getElementById("grid").children[0])');
+assert.equal(run('errorCount'), 2);
+assert.equal(run('calculationErrors.size'), 1);
+assert.equal(run('calculationErrors.get(0).answers.length'), 2);
+assert.equal(run('calculationErrors.get(0).table'), run('steps[0].table'));
+assert.equal(run('calculationErrors.get(0).multiplier'), run('steps[0].multiplier'));
+run('globalThis.finished = 0; globalThis.finalMessage = ""; showModal = message => { finished++; finalMessage = message; }');
+for (let index = 0; index < 40; index++) {
+    run('submitNumericAnswer = submitNumericAnswer; enteredAnswer = String(currentTable * steps[currentStepIndex].multiplier); submitNumericAnswer()');
+    assert.equal(run('currentStepIndex'), index + 1);
+    assert.equal(run('finished'), index === 39 ? 1 : 0);
+}
+assert.equal(document.getElementById('seriesProgress').value, 40);
+assert.ok(run('finalMessage.includes("Nombre d’erreurs : 2")'));
+assert.equal(document.getElementById('answerKeys').disabled, true);
+run('gameMode = "table"; currentTable = 7; startGame()');
+assert.equal(run('steps.length'), 10);
+assert.equal(run('steps.every(step => step.table === 7)'), true);
+assert.equal(run('new Set(steps.map(step => step.multiplier)).size'), 10);
+assert.equal(document.getElementById('grid').children.length, run('Math.ceil(7 * steps[0].multiplier / 10) * 10'));
+run('gameMode = "series"; startGame()');
+assert.equal(run('errorCount'), 0);
+assert.equal(run('calculationErrors.size'), 0);
+assert.equal(run('steps.length'), 40);
+assert.equal(run('currentStepIndex'), 0);
+assert.equal(document.getElementById('answerKeys').disabled, false);
+console.log('OK : quotas exacts, multiplicateurs équilibrés, 40 réponses, erreurs, mode manuel et redémarrage.');

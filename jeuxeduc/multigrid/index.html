@@ -125,6 +125,13 @@
             transform: scale(1) translateY(0);
         }
 
+        .modal-content { max-height: calc(100dvh - 40px); overflow-y: auto; }
+        .error-review { text-align: left; margin-bottom: 20px; }
+        .error-review h2 { color: white; font-size: 1.1rem; text-align: left; }
+        .error-review ul { max-height: 28vh; overflow-y: auto; padding-left: 24px; }
+        .error-review li { margin-bottom: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+        .modal-content::before { pointer-events: none; }
+
         .modal-content::before {
             content: '';
             position: absolute;
@@ -424,6 +431,27 @@
             outline: 3px solid #2c3e50;
             outline-offset: 2px;
         }
+        .session-modes { border: 1px solid #bdc7c2; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; }
+        .session-modes legend { font-weight: bold; }
+        .session-modes label { display: inline-flex; align-items: center; gap: 8px; margin: 8px; font-size: 17px; }
+        #manualTableSelection[hidden] { display: none; }
+        #manualTableSelection > label { display: block; text-align: center; }
+        #restartSeries { font-size: 16px; margin: 8px; padding: 10px 18px; border-radius: 6px; }
+        .session-progress { width: min(600px, 100%); margin: 0 0 18px; text-align: center; }
+        #progressLabel { display: block; margin-bottom: 8px; font-size: 16px; }
+        #seriesProgress { width: 100%; height: 12px; accent-color: #287c58; }
+        #grid { width: min(645px, 100%); }
+        #grid .cell { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; }
+        .game-setup { max-width: 100%; min-width: 0; padding: 18px; }
+        .settings-toolbar { display: flex; align-items: center; gap: 16px; max-width: 100%; overflow-x: auto; padding: 6px 3px; }
+        .settings-toolbar > * { flex-shrink: 0; }
+        .settings-toolbar .session-modes { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; margin: 0; }
+        .settings-toolbar .session-modes legend { float: left; margin-right: 12px; font-size: 15px; }
+        .settings-toolbar .session-modes label { white-space: nowrap; margin: 0; font-size: 15px; }
+        .settings-toolbar .answer-settings { flex-wrap: nowrap; margin: 0; gap: 12px; }
+        .settings-toolbar .checkbox-container { margin: 0; padding: 6px; box-shadow: none; white-space: nowrap; }
+        .settings-toolbar .checkbox-container label { font-size: 15px; }
+        .settings-toolbar #restartSeries, .settings-toolbar #answerModeButton { margin: 0; font-size: 15px; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -437,10 +465,13 @@
     <h1>Jeu de Table de Multiplication</h1>
     
     <div class="game-setup">
-        <label>Choisissez un nombre entre 1 et 10</label>
-        <div class="number-selection" id="numberSelection">
-            <!-- Les boutons seront générés dynamiquement -->
-        </div>
+        <div class="settings-toolbar">
+        <fieldset class="session-modes">
+            <legend>Mode de jeu</legend>
+            <label><input type="radio" name="gameMode" value="series" checked> Série de 40 calculs</label>
+            <label><input type="radio" name="gameMode" value="table"> Une table au choix</label>
+        </fieldset>
+        <button type="button" id="restartSeries">Nouvelle série</button>
         <div class="answer-settings">
             <div class="checkbox-container" id="expertSettings">
                 <div class="custom-checkbox" id="expertCheckbox" onclick="toggleMode()"></div>
@@ -448,12 +479,21 @@
             </div>
             <button type="button" id="answerModeButton" title="Changer le mode de réponse" aria-controls="grid numericAnswer">Tableau</button>
         </div>
+        </div>
+        <div id="manualTableSelection" hidden>
+            <label>Choisissez un nombre entre 1 et 10</label>
+            <div class="number-selection" id="numberSelection"></div>
+        </div>
         <button class="voice-button" id="voiceButton" onclick="toggleVoiceRecognition()">
             🎤 Réponse vocale
         </button>
         <div class="voice-status" id="voiceStatus"></div>
     </div>
 
+    <div class="session-progress">
+        <span id="progressLabel" role="status">0 / 40 calculs résolus</span>
+        <progress id="seriesProgress" max="40" value="0" aria-label="Calculs résolus"></progress>
+    </div>
     <div id="currentCalculation"></div>
     <div id="grid"></div>
     <section id="numericAnswer" aria-label="Réponse au calcul" hidden>
