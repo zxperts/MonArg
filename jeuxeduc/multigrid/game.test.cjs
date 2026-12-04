@@ -4,9 +4,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function createElement() {
+    const classes = new Set();
     return {
         children: [], textContent: '', hidden: false, disabled: false, value: 0,
-        classList: { add() {}, remove() {}, toggle() {} },
+        classList: {
+            add(...names) { names.forEach(name => classes.add(name)); },
+            remove(...names) { names.forEach(name => classes.delete(name)); },
+            contains(name) { return classes.has(name); },
+            toggle() {}
+        },
         addEventListener() {}, scrollIntoView() {}, getAnimations() { return []; },
         appendChild(child) { this.children.push(child); },
         removeChild(child) { this.children.splice(this.children.indexOf(child), 1); },
@@ -23,7 +29,11 @@ const document = {
     createElement,
     querySelectorAll() { return []; }
 };
-const context = vm.createContext({ document, console, setTimeout() {}, Date, Math });
+const timers = new Map();
+let timerId = 0;
+const context = vm.createContext({ document, console,
+    setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
+    clearTimeout(id) { timers.delete(id); }, window: { addEventListener() {} }, Date, Math });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'script.js'), 'utf8'), context);
 const run = code => vm.runInContext(code, context);
 
@@ -81,3 +91,33 @@ assert.equal(run('steps.length'), 40);
 assert.equal(run('currentStepIndex'), 0);
 assert.equal(document.getElementById('answerKeys').disabled, false);
 console.log('OK : quotas exacts, multiplicateurs équilibrés, 40 réponses, erreurs, mode manuel et redémarrage.');
+
+run('expertMode = true; updateCalculationDisplay()');
+const expectedAnswer = run('currentTable * steps[0].multiplier');
+const correctCell = document.getElementById('grid').children[expectedAnswer - 1];
+let removals = 0;
+while (run('currentStepIndex') === 0) {
+    assert.ok(++removals <= 13);
+    const activeTimer = run('expertTimer');
+    const callback = timers.get(activeTimer);
+    assert.equal(typeof callback, 'function');
+    timers.delete(activeTimer);
+    callback();
+    if (run('currentStepIndex') === 0) assert.equal(correctCell.classList.contains('removed-answer'), false);
+}
+assert.equal(run('currentStepIndex'), 1);
+assert.equal(run('errorCount'), 1);
+assert.equal(run('calculationErrors.get(0).answers[0]'), null);
+assert.ok(document.getElementById('grid').children.every(cell => !cell.classList.contains('removed-answer')));
+const previousTimer = run('expertTimer');
+run('enteredAnswer = String(currentTable * steps[currentStepIndex].multiplier); submitNumericAnswer()');
+assert.equal(timers.has(previousTimer), false);
+const modeTimer = run('expertTimer');
+run('answerMode = "keypad"; updateAnswerMode()');
+assert.equal(timers.has(modeTimer), false);
+assert.equal(run('expertTimer'), null);
+run('answerMode = "grid"; updateAnswerMode(); expertMode = false; startExpertTimer()');
+assert.equal(run('expertTimer'), null);
+run('expertMode = true; gameMode = "table"; currentTable = 7; startGame()');
+assert.equal(run('expertTimer'), null);
+console.log('OK : mauvaises cases avant la bonne, expiration, restauration et annulation du minuteur.');

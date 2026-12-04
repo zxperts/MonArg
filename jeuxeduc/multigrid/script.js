@@ -8,6 +8,38 @@ let isListening = false;
 let enteredAnswer = '';
 let answerMode = 'grid';
 let gameMode = 'series';
+let expertTimer = null;
+
+function stopExpertTimer() {
+    clearTimeout(expertTimer);
+    expertTimer = null;
+}
+
+function startExpertTimer() {
+    stopExpertTimer();
+    const cells = [...document.getElementById('grid').children];
+    cells.forEach(cell => cell.classList.remove('removed-answer'));
+    if (!expertMode || gameMode !== 'series' || answerMode !== 'grid' || currentStepIndex >= steps.length) return;
+    const stepIndex = currentStepIndex;
+    const expected = currentTable * steps[stepIndex].multiplier;
+    const wrongCells = shuffleArray(cells.filter(cell => Number(cell.textContent) !== expected));
+    const batchSize = Math.ceil(wrongCells.length / 12);
+    function removeBatch() {
+        wrongCells.splice(0, batchSize).forEach(cell => cell.classList.add('removed-answer'));
+        if (wrongCells.length > 0) {
+            expertTimer = setTimeout(removeBatch, 1000);
+        } else {
+            expertTimer = setTimeout(() => {
+                if (currentStepIndex !== stepIndex) return;
+                cells[expected - 1].classList.add('removed-answer');
+                recordCalculationError(null);
+                resetNumericAnswer();
+                advanceCalculation();
+            }, 3000);
+        }
+    }
+    expertTimer = setTimeout(removeBatch, 4000);
+}
 const tableDistribution = [
     { table: 1, count: 1 }, { table: 10, count: 2 },
     { table: 2, count: 2 }, { table: 5, count: 2 },
@@ -51,6 +83,7 @@ function updateAnswerMode() {
     document.getElementById('grid').hidden = numericMode;
     document.getElementById('numericAnswer').hidden = !numericMode;
     document.getElementById('numericAnswer').classList.toggle('single-line', answerMode === 'single-line');
+    startExpertTimer();
 }
 
 function resetNumericAnswer() {
@@ -108,6 +141,7 @@ function selectTable(number, btn) {
 }
 
 function startGame() {
+    stopExpertTimer();
     startTime = new Date();
     steps = gameMode === 'series' ? createSeries()
         : shuffleArray(Array.from({ length: 10 }, (_, index) => ({ table: currentTable, multiplier: index + 1 })));
@@ -132,13 +166,23 @@ function updateGrid(table, multiplier) {
         const cell = document.createElement('div');
         cell.className = 'cell';
         cell.textContent = number;
-        cell.onclick = () => checkAnswer(number, cell);
+        cell.onclick = () => {
+            if (!cell.classList.contains('removed-answer')) checkAnswer(number, cell);
+        };
         grid.appendChild(cell);
     }
 }
 
 let errorCount = 0;
 const calculationErrors = new Map();
+
+function recordCalculationError(answer) {
+    errorCount++;
+    if (!calculationErrors.has(currentStepIndex)) {
+        calculationErrors.set(currentStepIndex, { ...steps[currentStepIndex], answers: [] });
+    }
+    calculationErrors.get(currentStepIndex).answers.push(answer);
+}
 
 function checkAnswer(num, cell) {
     if (!currentTable || currentStepIndex >= steps.length) return;
@@ -156,37 +200,14 @@ function checkAnswer(num, cell) {
             }, 2000);
         }
 
-        currentStepIndex++;
-        updateProgress();
-        if (currentStepIndex >= steps.length) {
-            document.getElementById('answerKeys').disabled = true;
-            document.getElementById('currentCalculation').textContent = gameMode === 'series' ? 'Série terminée !' : 'Table terminée !';
-            const endTime = new Date();
-            const elapsedTime = (endTime - startTime) / 1000; // Temps en secondes
-            if (gameMode === 'series') {
-                showModal(`Vous avez résolu les ${steps.length} calculs !<br>Nombre d’erreurs : ${errorCount}`, elapsedTime);
-            } else if (elapsedTime < 30) {
-                showCelebration(elapsedTime);
-            } else {
-                showModal(`Vous avez terminé la table de ${currentTable}`, elapsedTime);
-            }
-        } else {
-            updateCalculationDisplay(answerMode !== 'grid');
-        }
+        advanceCalculation();
     } else {
-        errorCount++;
-        if (!calculationErrors.has(currentStepIndex)) {
-            calculationErrors.set(currentStepIndex, {
-                ...steps[currentStepIndex], answers: []
-            });
-        }
-        calculationErrors.get(currentStepIndex).answers.push(Number(num));
+        recordCalculationError(Number(num));
         document.getElementById('answerFeedback').textContent = 'Pas encore, réessaie !';
         document.getElementById('answerFeedback').classList.remove('success');
         if (cell && !cell.classList.contains('correct')) {
             cell.classList.add('incorrect');
 
-            // En mode expert, retirer la couleur après 2 secondes
             if (expertMode && answerMode === 'grid') {
                 setTimeout(() => {
                     cell.classList.remove('incorrect');
@@ -196,10 +217,31 @@ function checkAnswer(num, cell) {
     }
 }
 
+function advanceCalculation() {
+        stopExpertTimer();
+        currentStepIndex++;
+        updateProgress();
+        if (currentStepIndex >= steps.length) {
+            document.getElementById('answerKeys').disabled = true;
+            document.getElementById('currentCalculation').textContent = gameMode === 'series' ? 'Série terminée !' : 'Table terminée !';
+            const endTime = new Date();
+            const elapsedTime = (endTime - startTime) / 1000; // Temps en secondes
+            if (gameMode === 'series') {
+                showModal(`Vous avez terminé les ${steps.length} calculs !<br>Nombre d’erreurs : ${errorCount}`, elapsedTime);
+            } else if (elapsedTime < 30) {
+                showCelebration(elapsedTime);
+            } else {
+                showModal(`Vous avez terminé la table de ${currentTable}`, elapsedTime);
+            }
+        } else {
+            updateCalculationDisplay(answerMode !== 'grid');
+        }
+}
+
 function updateProgress() {
     document.getElementById('seriesProgress').max = steps.length;
     document.getElementById('seriesProgress').value = currentStepIndex;
-    document.getElementById('progressLabel').textContent = `${currentStepIndex} / ${steps.length} calculs résolus`;
+    document.getElementById('progressLabel').textContent = `${currentStepIndex} / ${steps.length} calculs terminés`;
 }
 
 function updateCalculationDisplay(animateTransition = false) {
@@ -213,6 +255,7 @@ function updateCalculationDisplay(animateTransition = false) {
     const calculationDisplay = document.getElementById('currentCalculation');
     calculationDisplay.getAnimations().forEach(animation => animation.cancel());
     calculationDisplay.textContent = `${currentTable} x ${step.multiplier} = ?`;
+    startExpertTimer();
     if (animateTransition) {
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         calculationDisplay.animate([
@@ -264,7 +307,7 @@ function showModal(message, elapsedTime, isChampion = false) {
         const list = document.createElement('ul');
         calculationErrors.forEach(({ table, multiplier, answers }) => {
             const item = document.createElement('li');
-            item.textContent = `${table} × ${multiplier} = ${table * multiplier} — Réponses données : ${answers.join(', ')}`;
+            item.textContent = `${table} × ${multiplier} = ${table * multiplier} — Réponses données : ${answers.map(answer => answer === null ? 'Temps écoulé' : answer).join(', ')}`;
             list.appendChild(item);
         });
         review.appendChild(list);
@@ -291,6 +334,7 @@ function showModal(message, elapsedTime, isChampion = false) {
 
 function toggleMode() {
     expertMode = !expertMode;
+    startExpertTimer();
     const expertCheckbox = document.getElementById('expertCheckbox');
 
     if (expertMode) {
@@ -412,5 +456,6 @@ function convertSpeechToNumber(speech) {
     return null;
 }
 
+window.addEventListener('pagehide', stopExpertTimer);
 generateNumberButtons();
 startGame();

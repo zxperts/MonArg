@@ -442,6 +442,7 @@
         #seriesProgress { width: 100%; height: 12px; accent-color: #287c58; }
         #grid { width: min(645px, 100%); }
         #grid .cell { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; }
+        #grid .cell.removed-answer { visibility: hidden; pointer-events: none; }
         .game-setup { max-width: 100%; min-width: 0; padding: 18px; }
         .settings-toolbar { display: flex; align-items: center; gap: 16px; max-width: 100%; overflow-x: auto; padding: 6px 3px; }
         .settings-toolbar > * { flex-shrink: 0; }
@@ -491,8 +492,8 @@
     </div>
 
     <div class="session-progress">
-        <span id="progressLabel" role="status">0 / 40 calculs résolus</span>
-        <progress id="seriesProgress" max="40" value="0" aria-label="Calculs résolus"></progress>
+        <span id="progressLabel" role="status">0 / 40 calculs terminés</span>
+        <progress id="seriesProgress" max="40" value="0" aria-label="Calculs terminés"></progress>
     </div>
     <div id="currentCalculation"></div>
     <div id="grid"></div>
