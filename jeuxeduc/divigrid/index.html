@@ -415,6 +415,7 @@
         [hidden] { display: none !important; }
         .game-modes { border: 1px solid #bdc3c7; border-radius: 6px; margin-bottom: 14px; }
         .game-modes label { display: inline-flex; align-items: center; gap: 8px; margin: 8px; font-size: 16px; }
+        .timing-option { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 16px; cursor: pointer; }
         #newSeries, #nextNumber { font-size: 16px; padding: 12px 20px; margin: 12px 0; }
         #seriesStatus, #factorFeedback { text-align: center; }
         #grid.factor-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; max-width: 600px; gap: 10px; }
@@ -423,6 +424,29 @@
         .factor-actions { text-align: center; }
         .modal-content { max-height: calc(100dvh - 40px); overflow-y: auto; }
         .modal-content::before { pointer-events: none; }
+        .modal-content.timing-modal { width: min(680px, calc(100% - 32px)); max-width: 680px; background: #fff; color: #25352e; border-radius: 8px; }
+        .timing-modal::before { display: none; }
+        .timing-modal .modal-title { font-size: 1.6rem; text-shadow: none; }
+        .timing-modal .modal-time { color: #23734c !important; text-shadow: none; font-size: 1.2rem; }
+        .timing-summary { padding: 0; }
+        .timing-summary h2 { font-size: 1.15rem; color: #25352e; }
+        .timing-donut { display: block; width: 240px; max-width: 100%; height: auto; margin: 0 auto 16px; }
+        .donut-value { fill: #25352e; font-size: 24px; font-weight: bold; }
+        .donut-caption { fill: #53645a; font-size: 12px; }
+        .timing-details { padding: 0; margin: 0 0 20px; list-style: none; text-align: left; max-height: 260px; overflow-y: auto; }
+        .timing-details > li { border-left: 5px solid var(--question-color); padding: 8px 12px; margin-bottom: 10px; background: #f4f7f5; }
+        .timing-details strong { font-size: 15px; }
+        .timing-details ul { padding-left: 18px; margin: 6px 0 0; font-size: 14px; line-height: 1.6; }
+        .game-play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 28px; align-items: start; }
+        .game-play.manual-play { grid-template-columns: 1fr; }
+        #liveTiming { border-left: 1px solid #cbd9d0; padding-left: 24px; min-width: 0; }
+        #liveTiming .timing-summary h2 { margin-top: 0; text-align: center; }
+        #liveTiming .timing-details { max-height: 240px; }
+        #liveTiming .timing-donut { width: 200px; }
+        @media (max-width: 800px) {
+            .game-play { grid-template-columns: 1fr; }
+            #liveTiming { border-left: 0; border-top: 1px solid #cbd9d0; padding: 20px 0 0; }
+        }
         @media (max-width: 550px) { #grid.factor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     </style>
 </head>
@@ -449,6 +473,8 @@
                 <label><input type="radio" name="divisionMode" value="manual"> Divisions au choix</label>
             </fieldset>
             <button type="button" id="newSeries">Nouvelle série</button>
+            <label class="timing-option"><input type="checkbox" id="showTiming" aria-controls="liveTiming"> Afficher les temps de réponse</label>
+            <label class="timing-option" id="factorExpertOption"><input type="checkbox" id="factorExpert"> Expert : nombres jusqu’à 1 000</label>
             <div id="manualSettings" hidden>
             <label>Choisissez un diviseur entre 1 et 10</label>
             <div class="number-selection" id="numberSelection">
@@ -465,14 +491,20 @@
             </div>
         </div>
 
+        <div class="game-play" id="gamePlay">
+        <div>
         <p id="seriesStatus" role="status"></p>
         <div id="currentCalculation"></div>
         <div id="grid"></div>
         <p id="factorFeedback" role="status"></p>
         <div class="factor-actions"><button type="button" id="nextNumber" hidden>Nombre suivant</button></div>
+        </div>
+        <aside id="liveTiming" aria-label="Temps de réponse pendant la partie" hidden></aside>
+        </div>
     </div>
 
     <script src="core.js"></script>
+    <script src="results.js"></script>
     <script>
         let currentDivisor;
         let steps = [];
@@ -484,9 +516,29 @@
         let divisionMode = 'factors';
         let foundPairs = new Set();
         let factorErrorCount = 0;
+        let questionTimings = [];
+        let lastChoiceTime = 0;
+
+        function currentFactorPairs(number) {
+            return factorPairs(number, document.getElementById('factorExpert').checked ? 1000 : 12);
+        }
+
+        document.getElementById('factorExpert').addEventListener('change', startGame);
+
+        function updateLiveTiming() {
+            const panel = document.getElementById('liveTiming');
+            const visible = divisionMode === 'factors' && document.getElementById('showTiming').checked;
+            panel.hidden = !visible;
+            document.getElementById('gamePlay').classList.toggle('manual-play', !visible);
+            panel.replaceChildren();
+            if (visible) panel.appendChild(renderTimingSummary(questionTimings));
+        }
+
+        document.getElementById('showTiming').addEventListener('change', updateLiveTiming);
 
         function renderFactorQuestion() {
             const number = steps[currentStepIndex].number;
+            questionTimings[currentStepIndex] = { number, choices: [] };
             foundPairs = new Set();
             document.getElementById('currentCalculation').textContent = `Quels facteurs donnent ${number} ?`;
             document.getElementById('seriesStatus').textContent = `${currentStepIndex + 1} / ${steps.length} nombres — ${factorErrorCount} erreur(s)`;
@@ -498,12 +550,19 @@
             const grid = document.getElementById('grid');
             grid.replaceChildren();
             grid.classList.add('factor-grid');
-            factorChoices(number).forEach(({ first, second }) => {
+            factorChoices(number, document.getElementById('factorExpert').checked ? 1000 : 12).forEach(({ first, second }) => {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'cell';
                 button.textContent = `${first} × ${second}`;
                 button.addEventListener('click', () => {
+                    const now = performance.now();
+                    questionTimings[currentStepIndex].choices.push({
+                        first, second, correct: first * second === number,
+                        seconds: Math.max(0, (now - lastChoiceTime) / 1000)
+                    });
+                    lastChoiceTime = now;
+                    updateLiveTiming();
                     button.disabled = true;
                     if (first * second !== number) {
                         factorErrorCount++;
@@ -514,7 +573,7 @@
                     }
                     foundPairs.add(`${first}:${second}`);
                     button.classList.add('correct');
-                    const total = factorPairs(number).length;
+                    const total = currentFactorPairs(number).length;
                     document.getElementById('factorFeedback').textContent = 'Bonne combinaison !';
                     if (foundPairs.size === total) {
                         grid.querySelectorAll('button').forEach(choice => { choice.disabled = true; });
@@ -527,6 +586,8 @@
                 });
                 grid.appendChild(button);
             });
+            updateLiveTiming();
+            lastChoiceTime = performance.now();
         }
 
         document.querySelectorAll('input[name="divisionMode"]').forEach(radio => {
@@ -534,6 +595,7 @@
                 divisionMode = radio.value;
                 if (isListening && recognition) { recognition.stop(); stopListening(); }
                 document.getElementById('manualSettings').hidden = divisionMode === 'factors';
+                document.getElementById('factorExpertOption').hidden = divisionMode !== 'factors';
                 currentDivisor = currentDivisor || 2;
                 startGame();
             });
@@ -541,7 +603,7 @@
         document.getElementById('newSeries').addEventListener('click', startGame);
         document.getElementById('nextNumber').addEventListener('click', () => {
             if (divisionMode !== 'factors' || currentStepIndex >= steps.length) return;
-            const remaining = factorPairs(steps[currentStepIndex].number).length - foundPairs.size;
+            const remaining = currentFactorPairs(steps[currentStepIndex].number).length - foundPairs.size;
             if (remaining > 0) {
                 document.getElementById('factorFeedback').textContent = 'Il reste des combinaisons à trouver avant de continuer.';
                 return;
@@ -575,8 +637,10 @@
 
         function startGame() {
             startTime = new Date();
+            questionTimings = [];
+            updateLiveTiming();
             if (divisionMode === 'factors') {
-                steps = createFactorSeries();
+                steps = createFactorSeries(document.getElementById('factorExpert').checked);
                 currentStepIndex = 0;
                 factorErrorCount = 0;
                 renderFactorQuestion();
@@ -680,6 +744,11 @@
                 <div class="modal-time" style="color: ${timeColor};">Temps: ${elapsedTime.toFixed(2)} secondes</div>
                 <button class="modal-button">Jouer à nouveau</button>
             `;
+
+            if (divisionMode === 'factors' && currentStepIndex === steps.length && document.getElementById('showTiming').checked) {
+                modalContent.classList.add('timing-modal');
+                modalContent.insertBefore(renderTimingSummary(questionTimings), modalContent.querySelector('.modal-button'));
+            }
             
             modalOverlay.appendChild(modalContent);
 
