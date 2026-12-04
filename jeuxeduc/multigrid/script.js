@@ -9,6 +9,27 @@ let enteredAnswer = '';
 let answerMode = 'grid';
 let gameMode = 'series';
 let expertTimer = null;
+let questionTimings = [];
+let lastChoiceTime = 0;
+
+function updateLiveTiming() {
+    const visible = document.getElementById('showTiming').checked;
+    const panel = document.getElementById('liveTiming');
+    panel.hidden = !visible;
+    document.getElementById('gamePlay').classList.toggle('with-timing', visible);
+    if (visible) panel.replaceChildren(renderTimingSummary(questionTimings));
+}
+
+function recordResponseTime(answer, correct) {
+    const now = performance.now();
+    questionTimings[currentStepIndex].choices.push({
+        answer, correct, seconds: Math.max(0, (now - lastChoiceTime) / 1000)
+    });
+    lastChoiceTime = now;
+    updateLiveTiming();
+}
+
+document.getElementById('showTiming').addEventListener('change', updateLiveTiming);
 
 function stopExpertTimer() {
     clearTimeout(expertTimer);
@@ -32,6 +53,7 @@ function startExpertTimer() {
             expertTimer = setTimeout(() => {
                 if (currentStepIndex !== stepIndex) return;
                 cells[expected - 1].classList.add('removed-answer');
+                recordResponseTime(null, false);
                 recordCalculationError(null);
                 resetNumericAnswer();
                 advanceCalculation();
@@ -142,6 +164,7 @@ function selectTable(number, btn) {
 
 function startGame() {
     stopExpertTimer();
+    questionTimings = [];
     startTime = new Date();
     steps = gameMode === 'series' ? createSeries()
         : shuffleArray(Array.from({ length: 10 }, (_, index) => ({ table: currentTable, multiplier: index + 1 })));
@@ -186,6 +209,7 @@ function recordCalculationError(answer) {
 
 function checkAnswer(num, cell) {
     if (!currentTable || currentStepIndex >= steps.length) return;
+    recordResponseTime(Number(num), num === currentTable * steps[currentStepIndex].multiplier);
     if (num === currentTable * steps[currentStepIndex].multiplier) {
         cell.classList.remove('incorrect');
         cell.classList.add('correct');
@@ -247,6 +271,7 @@ function updateProgress() {
 function updateCalculationDisplay(animateTransition = false) {
     const step = steps[currentStepIndex];
     currentTable = step.table;
+    questionTimings[currentStepIndex] = { label: `${step.table} × ${step.multiplier}`, choices: [] };
     updateGrid(step.table, step.multiplier);
     updateProgress();
     if (gameMode === 'series') {
@@ -265,6 +290,8 @@ function updateCalculationDisplay(animateTransition = false) {
             { backgroundColor: 'transparent', color: '#2c3e50', transform: 'none' }
         ], { duration: reducedMotion ? 150 : 650, easing: 'ease-out' });
     }
+    updateLiveTiming();
+    lastChoiceTime = performance.now();
 }
 
 function shuffleArray(array) {
@@ -314,6 +341,10 @@ function showModal(message, elapsedTime, isChampion = false) {
         modalContent.insertBefore(review, modalContent.querySelector('.modal-time'));
     }
 
+    if (currentStepIndex === steps.length) {
+        modalContent.classList.add('timing-modal');
+        modalContent.insertBefore(renderTimingSummary(questionTimings), modalContent.querySelector('.modal-button'));
+    }
     modalOverlay.appendChild(modalContent);
 
     // Animation d'apparition

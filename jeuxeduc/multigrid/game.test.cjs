@@ -33,7 +33,8 @@ const timers = new Map();
 let timerId = 0;
 const context = vm.createContext({ document, console,
     setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
-    clearTimeout(id) { timers.delete(id); }, window: { addEventListener() {} }, Date, Math });
+    clearTimeout(id) { timers.delete(id); }, window: { addEventListener() {} },
+    performance: { now() { return 10000; } }, Date, Math });
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'script.js'), 'utf8'), context);
 const run = code => vm.runInContext(code, context);
 
@@ -61,7 +62,9 @@ for (let table = 1; table <= 10; table++) {
     }
 }
 run('updateCalculationDisplay()');
-run('checkAnswer(-1, document.getElementById("grid").children[0])');
+run('lastChoiceTime = 8000; checkAnswer(-1, document.getElementById("grid").children[0])');
+assert.equal(run('questionTimings[0].choices[0].seconds'), 2);
+assert.equal(run('questionTimings[0].choices[0].correct'), false);
 assert.equal(run('currentStepIndex'), 0);
 assert.equal(run('errorCount'), 1);
 run('checkAnswer(-1, document.getElementById("grid").children[0])');
@@ -77,6 +80,9 @@ for (let index = 0; index < 40; index++) {
     assert.equal(run('finished'), index === 39 ? 1 : 0);
 }
 assert.equal(document.getElementById('seriesProgress').value, 40);
+assert.equal(run('questionTimings.length'), 40);
+assert.equal(run('questionTimings[0].choices.length'), 3);
+assert.equal(run('questionTimings[0].choices[2].correct'), true);
 assert.ok(run('finalMessage.includes("Nombre d’erreurs : 2")'));
 assert.equal(document.getElementById('answerKeys').disabled, true);
 run('gameMode = "table"; currentTable = 7; startGame()');
@@ -87,6 +93,8 @@ assert.equal(document.getElementById('grid').children.length, run('Math.ceil(7 *
 run('gameMode = "series"; startGame()');
 assert.equal(run('errorCount'), 0);
 assert.equal(run('calculationErrors.size'), 0);
+assert.equal(run('questionTimings.length'), 1);
+assert.equal(run('questionTimings[0].choices.length'), 0);
 assert.equal(run('steps.length'), 40);
 assert.equal(run('currentStepIndex'), 0);
 assert.equal(document.getElementById('answerKeys').disabled, false);
@@ -108,6 +116,8 @@ while (run('currentStepIndex') === 0) {
 assert.equal(run('currentStepIndex'), 1);
 assert.equal(run('errorCount'), 1);
 assert.equal(run('calculationErrors.get(0).answers[0]'), null);
+assert.equal(run('questionTimings[0].choices[0].answer'), null);
+assert.equal(run('questionTimings[0].choices[0].correct'), false);
 assert.ok(document.getElementById('grid').children.every(cell => !cell.classList.contains('removed-answer')));
 const previousTimer = run('expertTimer');
 run('enteredAnswer = String(currentTable * steps[currentStepIndex].multiplier); submitNumericAnswer()');

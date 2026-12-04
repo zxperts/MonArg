@@ -745,7 +745,7 @@
                 <button class="modal-button">Jouer à nouveau</button>
             `;
 
-            if (divisionMode === 'factors' && currentStepIndex === steps.length && document.getElementById('showTiming').checked) {
+            if (divisionMode === 'factors' && currentStepIndex === steps.length) {
                 modalContent.classList.add('timing-modal');
                 modalContent.insertBefore(renderTimingSummary(questionTimings), modalContent.querySelector('.modal-button'));
             }

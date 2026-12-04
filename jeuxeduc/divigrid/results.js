@@ -30,12 +30,15 @@ function renderTimingSummary(reports) {
         const item = document.createElement('li');
         item.style.setProperty('--question-color', color);
         const label = document.createElement('strong');
-        label.textContent = `Question ${index + 1} · ${report.number} : ${duration.toFixed(1)} s`;
+        label.textContent = `Question ${index + 1} · ${report.label ?? report.number} : ${duration.toFixed(1)} s`;
         item.appendChild(label);
         const choices = document.createElement('ul');
         report.choices.forEach(choice => {
             const detail = document.createElement('li');
-            detail.textContent = `${choice.first} × ${choice.second} : ${choice.seconds.toFixed(1)} s · ${choice.correct ? 'correct' : 'erreur'}`;
+            const response = Object.hasOwn(choice, 'answer')
+                ? choice.answer === null ? 'Temps écoulé' : `Réponse : ${choice.answer}`
+                : `${choice.first} × ${choice.second}`;
+            detail.textContent = `${response} : ${choice.seconds.toFixed(1)} s · ${choice.correct ? 'correct' : 'erreur'}`;
             choices.appendChild(detail);
             if (total <= 0 || choice.seconds <= 0) return;
             const length = choice.seconds / total * circumference;
@@ -50,7 +53,7 @@ function renderTimingSummary(reports) {
             segment.setAttribute('stroke-dashoffset', String(-offset));
             segment.setAttribute('transform', 'rotate(-90 120 120)');
             const title = document.createElementNS(chart.namespaceURI, 'title');
-            title.textContent = `Question ${index + 1} (${report.number}) · ${detail.textContent}`;
+            title.textContent = `Question ${index + 1} (${report.label ?? report.number}) · ${detail.textContent}`;
             segment.appendChild(title);
             chart.appendChild(segment);
             offset += length;

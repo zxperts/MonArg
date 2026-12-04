@@ -443,16 +443,47 @@
         #grid { width: min(645px, 100%); }
         #grid .cell { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; }
         #grid .cell.removed-answer { visibility: hidden; pointer-events: none; }
-        .game-setup { max-width: 100%; min-width: 0; padding: 18px; }
-        .settings-toolbar { display: flex; align-items: center; gap: 16px; max-width: 100%; overflow-x: auto; padding: 6px 3px; }
-        .settings-toolbar > * { flex-shrink: 0; }
-        .settings-toolbar .session-modes { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; margin: 0; }
-        .settings-toolbar .session-modes legend { float: left; margin-right: 12px; font-size: 15px; }
-        .settings-toolbar .session-modes label { white-space: nowrap; margin: 0; font-size: 15px; }
-        .settings-toolbar .answer-settings { flex-wrap: nowrap; margin: 0; gap: 12px; }
-        .settings-toolbar .checkbox-container { margin: 0; padding: 6px; box-shadow: none; white-space: nowrap; }
+        .game-setup { box-sizing: border-box; width: min(760px, 100%); min-width: 0; padding: 20px; }
+        .settings-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px 20px; width: 100%; }
+        .settings-toolbar > * { min-width: 0; }
+        .settings-toolbar .session-modes { padding: 10px 12px; margin: 0; border-radius: 6px; }
+        .settings-toolbar .session-modes legend { padding: 0 6px; font-size: 15px; }
+        .settings-toolbar .session-modes label { margin: 6px 12px 6px 0; font-size: 15px; }
+        .settings-toolbar .answer-settings { justify-content: flex-start; flex-wrap: wrap; margin: 0; gap: 12px; }
+        .settings-toolbar .checkbox-container { margin: 0; padding: 6px; box-shadow: none; }
         .settings-toolbar .checkbox-container label { font-size: 15px; }
         .settings-toolbar #restartSeries, .settings-toolbar #answerModeButton { margin: 0; font-size: 15px; white-space: nowrap; }
+        .timing-option { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+        .timing-option input { flex-shrink: 0; }
+        @media (max-width: 600px) {
+            .game-setup { padding: 16px; }
+            .settings-toolbar { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+            .settings-toolbar #restartSeries { justify-self: start; }
+            .settings-toolbar .session-modes label { display: flex; }
+        }
+        .game-play { width: min(1100px, 100%); }
+        .game-play.with-timing { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+        .exercise-area { min-width: 0; text-align: center; }
+        .exercise-area #grid, .exercise-area #numericAnswer { margin: 0 auto; }
+        #liveTiming[hidden] { display: none; }
+        #liveTiming { border-left: 1px solid #cbd9d0; padding-left: 20px; }
+        .timing-summary { padding: 0; color: #25352e; }
+        .timing-summary h2 { font-size: 18px; color: #25352e; text-align: center; }
+        .timing-donut { display: block; width: 200px; max-width: 100%; height: auto; margin: 0 auto 16px; }
+        .donut-value { fill: #25352e; font-size: 24px; font-weight: bold; }
+        .donut-caption { fill: #53645a; font-size: 12px; }
+        .timing-details { padding: 0; margin: 0 0 20px; list-style: none; text-align: left; max-height: 260px; overflow-y: auto; }
+        .timing-details > li { border-left: 5px solid var(--question-color); padding: 8px 12px; margin-bottom: 10px; background: #f4f7f5; }
+        .timing-details strong { font-size: 15px; }
+        .timing-details ul { padding-left: 18px; margin: 6px 0 0; font-size: 14px; line-height: 1.6; }
+        .modal-content.timing-modal { box-sizing: border-box; width: min(680px, calc(100% - 32px)); max-width: 680px; background: white; color: #25352e; border-radius: 8px; }
+        .timing-modal::before { display: none; }
+        .timing-modal .modal-title, .timing-modal .error-review h2 { color: #25352e; text-shadow: none; }
+        .timing-modal .modal-time { color: #23734c !important; text-shadow: none; }
+        @media (max-width: 800px) {
+            .game-play.with-timing { grid-template-columns: 1fr; }
+            #liveTiming { border-left: 0; border-top: 1px solid #cbd9d0; padding: 20px 0 0; }
+        }
     </style>
 </head>
 <body>
@@ -480,6 +511,7 @@
             </div>
             <button type="button" id="answerModeButton" title="Changer le mode de réponse" aria-controls="grid numericAnswer">Tableau</button>
         </div>
+        <label class="timing-option"><input type="checkbox" id="showTiming" aria-controls="liveTiming"> Afficher les temps de réponse</label>
         </div>
         <div id="manualTableSelection" hidden>
             <label>Choisissez un nombre entre 1 et 10</label>
@@ -495,6 +527,8 @@
         <span id="progressLabel" role="status">0 / 40 calculs terminés</span>
         <progress id="seriesProgress" max="40" value="0" aria-label="Calculs terminés"></progress>
     </div>
+    <div class="game-play" id="gamePlay">
+    <div class="exercise-area">
     <div id="currentCalculation"></div>
     <div id="grid"></div>
     <section id="numericAnswer" aria-label="Réponse au calcul" hidden>
@@ -515,7 +549,11 @@
             <button type="button" onclick="submitNumericAnswer()" aria-label="Valider la réponse" title="Valider la réponse">&#10003;</button>
         </fieldset>
     </section>
+    </div>
+    <aside id="liveTiming" aria-label="Temps de réponse pendant la partie" hidden></aside>
+    </div>
 
+    <script src="../divigrid/results.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
