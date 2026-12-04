@@ -412,6 +412,18 @@
                 font-size: 16px;
             }
         }
+        [hidden] { display: none !important; }
+        .game-modes { border: 1px solid #bdc3c7; border-radius: 6px; margin-bottom: 14px; }
+        .game-modes label { display: inline-flex; align-items: center; gap: 8px; margin: 8px; font-size: 16px; }
+        #newSeries, #nextNumber { font-size: 16px; padding: 12px 20px; margin: 12px 0; }
+        #seriesStatus, #factorFeedback { text-align: center; }
+        #grid.factor-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; max-width: 600px; gap: 10px; }
+        #grid.factor-grid .cell { width: 100%; height: 60px; margin: 0; padding: 8px; font-size: 20px; border-radius: 6px; }
+        #grid.factor-grid .cell:disabled { cursor: default; }
+        .factor-actions { text-align: center; }
+        .modal-content { max-height: calc(100dvh - 40px); overflow-y: auto; }
+        .modal-content::before { pointer-events: none; }
+        @media (max-width: 550px) { #grid.factor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     </style>
 </head>
 <body>
@@ -431,6 +443,13 @@
         <h1>Jeu de Division</h1>
         
         <div class="game-setup">
+            <fieldset class="game-modes">
+                <legend>Mode de jeu</legend>
+                <label><input type="radio" name="divisionMode" value="factors" checked> Combinaisons de diviseurs</label>
+                <label><input type="radio" name="divisionMode" value="manual"> Divisions au choix</label>
+            </fieldset>
+            <button type="button" id="newSeries">Nouvelle série</button>
+            <div id="manualSettings" hidden>
             <label>Choisissez un diviseur entre 1 et 10</label>
             <div class="number-selection" id="numberSelection">
                 <!-- Les boutons seront générés dynamiquement -->
@@ -443,12 +462,17 @@
                 🎤 Réponse vocale
             </button>
             <div class="voice-status" id="voiceStatus"></div>
+            </div>
         </div>
 
+        <p id="seriesStatus" role="status"></p>
         <div id="currentCalculation"></div>
         <div id="grid"></div>
+        <p id="factorFeedback" role="status"></p>
+        <div class="factor-actions"><button type="button" id="nextNumber" hidden>Nombre suivant</button></div>
     </div>
 
+    <script src="core.js"></script>
     <script>
         let currentDivisor;
         let steps = [];
@@ -457,6 +481,78 @@
         let expertMode = false;
         let recognition = null;
         let isListening = false;
+        let divisionMode = 'factors';
+        let foundPairs = new Set();
+        let factorErrorCount = 0;
+
+        function renderFactorQuestion() {
+            const number = steps[currentStepIndex].number;
+            foundPairs = new Set();
+            document.getElementById('currentCalculation').textContent = `Quels facteurs donnent ${number} ?`;
+            document.getElementById('seriesStatus').textContent = `${currentStepIndex + 1} / ${steps.length} nombres — ${factorErrorCount} erreur(s)`;
+            document.getElementById('factorFeedback').textContent = '';
+            const nextButton = document.getElementById('nextNumber');
+            nextButton.hidden = false;
+            nextButton.disabled = false;
+            nextButton.textContent = currentStepIndex === steps.length - 1 ? 'Voir le bilan' : 'Nombre suivant';
+            const grid = document.getElementById('grid');
+            grid.replaceChildren();
+            grid.classList.add('factor-grid');
+            factorChoices(number).forEach(({ first, second }) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'cell';
+                button.textContent = `${first} × ${second}`;
+                button.addEventListener('click', () => {
+                    button.disabled = true;
+                    if (first * second !== number) {
+                        factorErrorCount++;
+                        button.classList.add('incorrect');
+                        document.getElementById('factorFeedback').textContent = `${first} × ${second} = ${first * second}, pas ${number}.`;
+                        document.getElementById('seriesStatus').textContent = `${currentStepIndex + 1} / ${steps.length} nombres — ${factorErrorCount} erreur(s)`;
+                        return;
+                    }
+                    foundPairs.add(`${first}:${second}`);
+                    button.classList.add('correct');
+                    const total = factorPairs(number).length;
+                    document.getElementById('factorFeedback').textContent = 'Bonne combinaison !';
+                    if (foundPairs.size === total) {
+                        grid.querySelectorAll('button').forEach(choice => { choice.disabled = true; });
+                        //document.getElementById('factorFeedback').textContent = 'Toutes les combinaisons sont trouvées !';
+                        const next = document.getElementById('nextNumber');
+                        next.textContent = currentStepIndex === steps.length - 1 ? 'Voir le bilan' : 'Nombre suivant';
+                        next.hidden = false;
+                        next.focus();
+                    }
+                });
+                grid.appendChild(button);
+            });
+        }
+
+        document.querySelectorAll('input[name="divisionMode"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                divisionMode = radio.value;
+                if (isListening && recognition) { recognition.stop(); stopListening(); }
+                document.getElementById('manualSettings').hidden = divisionMode === 'factors';
+                currentDivisor = currentDivisor || 2;
+                startGame();
+            });
+        });
+        document.getElementById('newSeries').addEventListener('click', startGame);
+        document.getElementById('nextNumber').addEventListener('click', () => {
+            if (divisionMode !== 'factors' || currentStepIndex >= steps.length) return;
+            const remaining = factorPairs(steps[currentStepIndex].number).length - foundPairs.size;
+            if (remaining > 0) {
+                document.getElementById('factorFeedback').textContent = 'Il reste des combinaisons à trouver avant de continuer.';
+                return;
+            }
+            currentStepIndex++;
+            if (currentStepIndex === steps.length) {
+                document.getElementById('nextNumber').hidden = true;
+                document.getElementById('seriesStatus').textContent = `${steps.length} / ${steps.length} nombres terminés — ${factorErrorCount} erreur(s)`;
+                showModal(`Les ${steps.length} nombres sont terminés !<br>Nombre d’erreurs : ${factorErrorCount}`, (new Date() - startTime) / 1000);
+            } else renderFactorQuestion();
+        });
 
         function generateNumberButtons() {
             const numberSelection = document.getElementById('numberSelection');
@@ -478,6 +574,17 @@
         }
 
         function startGame() {
+            startTime = new Date();
+            if (divisionMode === 'factors') {
+                steps = createFactorSeries();
+                currentStepIndex = 0;
+                factorErrorCount = 0;
+                renderFactorQuestion();
+                return;
+            }
+            document.getElementById('grid').classList.remove('factor-grid');
+            ['seriesStatus', 'factorFeedback'].forEach(id => { document.getElementById(id).textContent = ''; });
+            document.getElementById('nextNumber').hidden = true;
             steps = shuffleArray([...Array(10).keys()].map(i => i + 1));
             currentStepIndex = 0;
             
@@ -496,6 +603,7 @@
         }
 
         function checkAnswer(num, cell) {
+            if (divisionMode !== 'manual' || currentStepIndex >= steps.length) return;
             const dividend = currentDivisor * steps[currentStepIndex];
             const expectedResult = steps[currentStepIndex];
             
@@ -716,6 +824,7 @@
         }
 
         generateNumberButtons();
+        startGame();
     </script>
 </body>
 </html>
